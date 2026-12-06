@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="theme-color" content="#4f46e5">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <title>IELTS 6.5 闯关计划</title>
+  <style>
+    :root {
+      --p: #4f46e5;
+      --p-light: #eef2ff;
+      --p-dark: #4338ca;
+      --bg: #f4f5fb;
+      --c: #ffffff;
+      --t: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --ok: #16a34a;
+      --ok-bg: #dcfce7;
+      --warn: #d97706;
+      --warn-bg: #fef3c7;
+      --no: #dc2626;
+      --no-bg: #fee2e2;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--t);
+      padding-bottom: calc(76px + env(safe-area-inset-bottom));
+      line-height: 1.5;
+    }
+    main { max-width: 720px; margin: 0 auto; padding: 14px; }
+    .card {
+      background: var(--c);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+      border: 1px solid rgba(226, 232, 240, 0.7);
+    }
+    .card.danger { border: 2px solid var(--no); background: #fffafa; }
+    .card.highlight { background: linear-gradient(135deg, #4f46e5, #6d28d9); color: #fff; border: 0; }
+    .card.highlight .sm { color: #e0e7ff; }
+    h2, h3 { margin: 0 0 8px 0; }
+    h3 { font-size: 16px; }
+    .sm { color: var(--muted); font-size: 13px; }
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--p-light);
+      color: var(--p);
+    }
+    .badge.ok { background: var(--ok-bg); color: var(--ok); }
+    .badge.warn { background: var(--warn-bg); color: var(--warn); }
+    .badge.no { background: var(--no-bg); color: var(--no); }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .row > .grow { flex: 1; min-width: 110px; }
+    .between { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    button {
+      background: var(--p);
+      color: #fff;
+      border: 0;
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.08s, opacity 0.15s;
+    }
+    button:active { transform: scale(0.97); }
+    button.g { background: #e2e8f0; color: var(--t); }
+    button.ok { background: var(--ok); }
+    button.warn { background: var(--warn); }
+    button.no { background: var(--no); }
+    button.sm-btn { padding: 7px 12px; font-size: 13px; border-radius: 9px; }
+    button.opt {
+      display: block;
+      width: 100%;
+      margin: 8px 0;
+      background: #f8fafc;
+      color: var(--t);
+      border: 1.5px solid var(--border);
+      text-align: left;
+      font-weight: 500;
+    }
+    button.opt.right { background: var(--ok-bg); border-color: var(--ok); color: #14532d; }
+    button.opt.wrong { background: var(--no-bg); border-color: var(--no); color: #7f1d1d; }
+    .bar { height: 10px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin: 8px 0; }
+    .bar > i { display: block; height: 100%; background: var(--p); border-radius: 999px; transition: width 0.25s; }
+    .bar.white { background: rgba(255,255,255,0.25); }
+    .bar.white > i { background: #fff; }
+    .big-word {
+      font-size: clamp(28px, 6vw, 40px);
+      font-weight: 800;
+      text-align: center;
+      margin: 18px 0 6px;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .phonetic { text-align: center; color: var(--muted); font-size: 15px; margin-bottom: 10px; }
+    .meaning { text-align: center; font-size: 20px; font-weight: 600; margin: 14px 0 8px; }
+    .example { text-align: center; color: var(--muted); font-size: 14px; font-style: italic; margin-bottom: 16px; }
+    .grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    @media (max-width: 480px) { .grid2 { grid-template-columns: 1fr; } }
+    input, textarea, select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      font-size: 14px;
+      font-family: inherit;
+      background: #fff;
+    }
+    textarea { min-height: 92px; resize: vertical; }
+    label.chk {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 8px 0;
+      border-bottom: 1px solid #f1f5f9;
+      cursor: pointer;
+    }
+    label.chk input { width: auto; margin-top: 4px; transform: scale(1.2); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 8px 6px; border-bottom: 1px solid #f1f5f9; text-align: left; vertical-align: top; }
+    tr.cur { background: var(--p-light); font-weight: 600; }
+    tr.late td:first-child { color: var(--no); font-weight: 700; }
+    nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      display: flex;
+      border-top: 1px solid var(--border);
+      padding-bottom: env(safe-area-inset-bottom);
+      z-index: 20;
+    }
+    nav button {
+      flex: 1;
+      background: none;
+      color: var(--muted);
+      border-radius: 0;
+      padding: 10px 4px;
+      font-size: 12px;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+    nav button span.ic { font-size: 18px; line-height: 1.1; }
+    nav button.a { color: var(--p); }
+    .kbd {
+      display: inline-block;
+      padding: 1px 6px;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      font-size: 11px;
+      background: #f8fafc;
+      color: var(--muted);
+    }
+    @media (hover: none) and (pointer: coarse) { .pc-only { display: none; } }
+  </style>
+</head>
+<body>
+  <main id="app"></main>
+  <nav>
+    <button data-v="home"><span class="ic">🏠</span>今日</button>
+    <button data-v="learn"><span class="ic">📖</span>背词</button>
+    <button data-v="game"><span class="ic">🎮</span>闯关</button>
+    <button data-v="plan"><span class="ic">📅</span>计划</button>
+    <button data-v="set"><span class="ic">⚙️</span>设置</button>
+  </nav>
+  <script src="words.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
