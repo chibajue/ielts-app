@@ -903,6 +903,7 @@ function importJson() {
 async function findOrCreateGist(token) {
   if (S.sync.gistId) return S.sync.gistId;
   const res = await fetch("https://api.github.com/gists?per_page=50", {
+    cache: "no-store",
     headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json" }
   });
   if (!res.ok) throw new Error("Token 无效或网络失败 (" + res.status + ")");
@@ -911,6 +912,7 @@ async function findOrCreateGist(token) {
   if (found) return found.id;
   const create = await fetch("https://api.github.com/gists", {
     method: "POST",
+    cache: "no-store",
     headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json", "Content-Type": "application/json" },
     body: JSON.stringify({
       description: "IELTS 6.5 闯关学习进度",
@@ -937,10 +939,11 @@ async function syncUp() {
   try {
     const gid = await findOrCreateGist(token);
     S.sync.gistId = gid;
-    S.sync.lastSync = new Date().toLocaleString();
+    S.sync.lastSync = new Date().toLocaleString() + `（已学 ${learned()} 词 · ${S.xp} XP）`;
     save();
     const res = await fetch("https://api.github.com/gists/" + gid, {
       method: "PATCH",
+      cache: "no-store",
       headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json", "Content-Type": "application/json" },
       body: JSON.stringify({ files: { "ielts-app-progress.json": { content: JSON.stringify(exportSyncPayload()) } } })
     });
@@ -960,6 +963,7 @@ async function syncDown() {
   try {
     const gid = await findOrCreateGist(token);
     const res = await fetch("https://api.github.com/gists/" + gid, {
+      cache: "no-store",
       headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json" }
     });
     if (!res.ok) throw new Error("拉取失败 (" + res.status + ")");
@@ -967,10 +971,10 @@ async function syncDown() {
     const file = data.files && data.files["ielts-app-progress.json"];
     if (!file || !file.content) throw new Error("云端暂无进度文件");
     const remote = JSON.parse(file.content);
-    S = { ...defaultState(), ...remote, sync: { token, gistId: gid, lastSync: new Date().toLocaleString() } };
+    S = { ...defaultState(), ...remote, sync: { token, gistId: gid, lastSync: "" } };
+    S.sync.lastSync = new Date().toLocaleString() + `（已学 ${learned()} 词 · ${S.xp} XP）`;
     WORDS = buildWordBank();
     save();
-    msg.textContent = "✅ 拉取成功：" + S.sync.lastSync;
     set();
   } catch (e) {
     msg.textContent = "❌ " + e.message;
