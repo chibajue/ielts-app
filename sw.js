@@ -1,7 +1,8 @@
-const CACHE_NAME = "ielts-v3";
+const CACHE_NAME = "ielts-v4";
 const ASSETS = [
   "./",
   "./index.html",
+  "./phonetics.js",
   "./app.js",
   "./words.js",
   "./manifest.json",
