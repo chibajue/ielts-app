@@ -198,6 +198,26 @@ const save = () => {
   localStorage.setItem(KEY, JSON.stringify(S));
 };
 
+// 自动兼容迁移：把更新前点过「不会/模糊」(lv<=1) 的词补进攻坚池，并补全今日新词列表
+(function migrateLegacyFocusAndToday() {
+  let changed = false;
+  if (!S.focus) { S.focus = {}; changed = true; }
+  for (const [id, p] of Object.entries(S.prog || {})) {
+    if (p && p.lv <= 1 && !S.focus[id]) {
+      S.focus[id] = { reason: p.lv === 0 ? "不会" : "模糊", at: Date.now() };
+      changed = true;
+    }
+  }
+  const d = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+  const L = S.log && S.log[d];
+  if (L && L.n > 0 && (!L.newIds || L.newIds.length === 0)) {
+    const ids = Object.keys(S.prog || {});
+    L.newIds = ids.slice(-L.n);
+    changed = true;
+  }
+  if (changed) save();
+})();
+
 function buildWordBank() {
   const map = new Map();
   SEED.forEach((item) => map.set(item.w.toLowerCase(), item));
@@ -635,6 +655,11 @@ function startLearn(mode) {
     Q = [...fresh().slice(0, 10)];
   } else {
     Q = [...due(), ...fresh().slice(0, quotaLeft())];
+    // 如果今日新词和待复习都已清零，但还有模糊/不会词，直接无缝进入攻坚模式！
+    if (Q.length === 0 && focusList().length > 0) {
+      QMode = "focus";
+      Q = [...focusList()];
+    }
   }
   cur = Q[0] || null;
   flip = QMode === "focus"; // 攻坚模式直接展开助记/词组/同义词
@@ -650,6 +675,12 @@ function learn() {
     else if (QMode === "normal") {
       const q = [...due(), ...fresh().slice(0, quotaLeft())];
       if (q.length) { Q = q; cur = Q[0]; flip = false; }
+      else if (focusList().length > 0) {
+        QMode = "focus";
+        Q = [...focusList()];
+        cur = Q[0];
+        flip = true;
+      }
     }
   }
 
@@ -1261,6 +1292,7 @@ function set() {
       </div>
       <textarea id="io" placeholder="点导出生成备份文本，或粘贴备份文本后点导入"></textarea>
     </div>
+    <div class="sm" style="text-align:center;margin:8px 0">当前版本：v5</div>
   `;
 }
 
@@ -1376,6 +1408,9 @@ async function syncDown() {
     if (!file || !file.content) throw new Error("云端暂无进度文件");
     const remote = JSON.parse(file.content);
     S = { ...defaultState(), ...remote, sync: { token, gistId: gid, lastSync: "" } };
+    for (const [id, p] of Object.entries(S.prog || {})) {
+      if (p && p.lv <= 1 && !S.focus[id]) S.focus[id] = { reason: p.lv === 0 ? "不会" : "模糊", at: Date.now() };
+    }
     S.sync.lastSync = new Date().toLocaleString() + `（已学 ${learned()} 词 · ${S.xp} XP）`;
     WORDS = buildWordBank();
     save();
